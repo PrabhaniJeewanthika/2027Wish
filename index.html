@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<title>අපේ 2027</title>
+<meta name="claude:search" content="A Sinhala New Year 2027 love message that plays like a short 3D film. Glowing particles form 2026, a girl and a boy on two worlds joined by light, a heart that mends, the two walking a long road, and finally 2027 with fireworks, while a recorded voice reads a poem that appears line by line. Tap the heart to begin.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#16060f;color:#fff1ec;color-scheme:dark;font:500 21px/1.5 "Abhaya Libre","Noto Serif Sinhala","Nirmala UI",serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#poem{position:fixed;inset:auto 0 0;padding:70px 20px 34px;text-align:center;background:linear-gradient(transparent,#16060fd9 35%)}
+#poem p{margin:0 auto;max-width:34em;opacity:0;transform:translateY(10px);transition:opacity 1.2s,transform 1.2s;text-wrap:balance}
+#poem p.on{opacity:1;transform:none}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;padding:24px 24px 11vh;text-align:center;transition:opacity .9s}
+#start.gone{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+h1{margin:0;font-size:clamp(32px,8vw,48px);line-height:1.2;font-weight:700}
+#start p{margin:0}
+button{font-family:inherit;font-weight:700;font-size:20px;line-height:1.2;color:#2a0714;background:#ffc9a3;border:0;border-radius:99px;padding:15px 30px;min-height:52px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#again{position:fixed;top:16px;right:16px;font-size:16px;min-height:44px;padding:10px 20px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#poem p{transition:opacity .3s;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="poem" aria-live="polite"></div>
+<div id="start">
+  <h1>මේක ඔයාට විතරයි</h1>
+  <p>සද්දේ වැඩි කරලා, හදවත අරින්න.</p>
+  <button id="go">හදවත අරින්න</button>
+</div>
+<button id="again" hidden>ආයෙත් බලන්න</button>
+<audio id="voice" preload="auto"></audio>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const VOICE = 'voice.mp3';
+
+// shape: what the particles form during the stanza; at: when each line is spoken, in seconds
+const stanzas = [
+  {shape:'y2026', at:[1.3,4.2,7.84,10.25,11.9,14.1], lines:['2026 මැද හරියේ දවසක','ඔයා මගේ ජීවිතේට ආවා.','ගෙවුණේ මාස කීපයයි,','ඒත් මට දැනෙන්නේ','ආත්ම ගාණක් තිස්සේ','ඔයාව දැනගෙන හිටියා වගේ.']},
+  {shape:'worlds', at:[17.3,20.18,22.24,23.77,25.65], lines:['රටවල් දෙකක, එකම අහසක් යට අපි.','තාම ඔයාව ඇස් ඉස්සරහ දැකලා නෑ,','ඔයාගේ අතක් අල්ලලා නෑ.','ඒත් මගේ හිතට','ඔයා තරම් ළං කෙනෙක් නෑ.']},
+  {shape:'broken', at:[28.18,31.65,35.25,38.25,41.09,43.9,46.1], lines:['සමහර දවස්වල ඔයා නිසා මට රිදුණා.','සමහර දවස්වල මං නිසා ඔයාට රිදුණා.','ඔයාට රිද්දපු හැම මොහොතකටම','හදවතින්ම සමාවෙන්න.','මට රිදුණු තැන් මම දරාගත්තා.','ඒ හැම රිදුමකටම වඩා','මගේ ආදරේ ලොකු නිසා.']},
+  {shape:'heart', at:[48.61,51.03,53.97,56.52,58.6], lines:['2026 ප්‍රශ්න 2026ටම දීලා,','අපි අලුත් පිටුවක් පෙරළමු.','රණ්ඩු වුණත් අත් නොහරින,','දුර වුණත් හිත් ළං වෙන,','අපේම ලස්සන හෙටක් ලියමු.']},
+  {shape:'road', at:[61.4,64.4,66.02], lines:['තව ලොකු ගමනක් තියෙනවා අපිට.','ඒ ගමනේ හැම පියවරක්ම','මට යන්න ඕන ඔයත් එක්ක.']},
+  {shape:'y2027', at:[68.7,71.43], lines:['සුබ අලුත් අවුරුද්දක් මගේ ආදරේ.','2027 අපේ අවුරුද්ද වේවා.']}
+];
+
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const N = 10000, R = Math.random, TAU = Math.PI*2;
+
+/* ---------- shapes ---------- */
+const rose=[1,.30,.45], gold=[1,.78,.5], pale=[1,.9,.85], sky=[.55,.75,1];
+function make(fn){
+  const p=new Float32Array(N*3), c=new Float32Array(N*3);
+  for(let i=0;i<N;i++){ const [x,y,z,col]=fn(i); p.set([x,y,z],i*3); const k=.55+R()*.45; c.set(col.map(v=>v*k),i*3); }
+  return {p,c};
+}
+function heartPt(s){
+  const t=R()*TAU, r=Math.sqrt(R());
+  return [16*Math.sin(t)**3*r*s, (13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2)*r*s, (R()<.5?-1:1)*Math.sqrt(1-r*r)*7*s];
+}
+function textPts(txt){
+  const w=480,h=170,cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  const g=cv.getContext('2d'); g.fillStyle='#fff'; g.font='bold 180px Georgia,serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(txt,w/2,h/2+4,w-10);
+  const d=g.getImageData(0,0,w,h).data, out=[];
+  for(let y=0;y<h;y+=2) for(let x=0;x<w;x+=2) if(d[(y*w+x)*4+3]>128) out.push([(x-w/2)/w*10,-(y-h/2)/w*10]);
+  return out;
+}
+/* ---------- the two of us: a girl and a boy made of light ---------- */
+const skin=[1,.72,.55], hair=[.62,.24,.2], dress=[1,.25,.45], shirt=[.4,.66,1], jeans=[.3,.36,.75];
+// parts: [weight, colour, 'ball', centre, radii] or [weight, colour, 'tube', from, to, radius from, radius to]
+const girlParts=side=>[
+  [10,skin,'ball',[0,1.68,.03],[.15,.18,.15]],
+  [16,hair,'ball',[0,1.74,-.05],[.2,.2,.17]],
+  [16,hair,'tube',[0,1.7,-.12],[0,1.08,-.16],.19,.13],
+  [12,dress,'tube',[0,1.46,0],[0,1.06,0],.19,.12],
+  [32,dress,'tube',[0,1.06,0],[0,.42,0],.12,.42],
+  [4,skin,'tube',[-.1,.42,0],[-.1,0,0],.055,.045],
+  [4,skin,'tube',[.1,.42,0],[.1,0,0],.055,.045],
+  [5,skin,'tube',[side*.19,1.42,0],[side*.5,.95,.04],.05,.04],
+  [5,skin,'tube',[side*-.19,1.42,0],[side*-.36,.92,.04],.05,.04]];
+const boyParts=side=>[
+  [11,skin,'ball',[0,1.88,.03],[.16,.19,.16]],
+  [10,hair,'ball',[0,1.98,-.04],[.19,.14,.19]],
+  [34,shirt,'tube',[0,1.62,0],[0,.95,0],.27,.19],
+  [14,jeans,'tube',[-.11,.98,0],[-.13,0,0],.11,.08],
+  [14,jeans,'tube',[.11,.98,0],[.13,0,0],.11,.08],
+  [8,shirt,'tube',[side*.27,1.56,0],[side*.5,.95,.04],.075,.05],
+  [8,shirt,'tube',[side*-.27,1.56,0],[side*-.38,.92,.04],.075,.05]];
+function figurePt(parts){
+  let k=R()*parts.reduce((a,p)=>a+p[0],0), p=parts[0];
+  for(p of parts){ k-=p[0]; if(k<=0) break; }
+  const a=R()*TAU;
+  if(p[2]==='ball'){ const y=R()*2-1,q=Math.sqrt(1-y*y),[c,d]=[p[3],p[4]]; return [c[0]+Math.cos(a)*q*d[0],c[1]+y*d[1],c[2]+Math.sin(a)*q*d[2],p[1]]; }
+  const u=R(), m=p[5]+(p[6]-p[5])*u, l=(i)=>p[3][i]+(p[4][i]-p[3][i])*u;
+  return [l(0)+Math.cos(a)*m,l(1),l(2)+Math.sin(a)*m*.75,p[1]];
+}
+// girl stands on the left, boy on the right; gap .5 means their hands meet
+const girl=girlParts(1), boy=boyParts(-1);
+function couplePt(i,scale,gap,ox,oy,oz){
+  const s=i%2?1:-1, [x,y,z,c]=figurePt(s<0?girl:boy);
+  return [(x+s*gap)*scale+ox,y*scale+oy,z*scale+oz,c];
+}
+function digits(txt,col,withHeart){
+  const pts=textPts(txt);
+  return make(i=>{
+    if(withHeart && i<N*.6) return couplePt(i,2.1,.5,0,-4.3,0);
+    if(withHeart && i<N*.66){ const [x,y,z]=heartPt(.035); return [x,y+.75,z,rose]; }
+    const [x,y]=pts[Math.floor(R()*pts.length)];
+    return [x+R()*.05, y+(withHeart?3.1:0)+R()*.05, (R()-.5)*1.3, col];
+  });
+}
+const shapes={
+  y2026:digits('2026',pale,false),
+  y2027:digits('2027',gold,true),
+  heart:make(()=>[...heartPt(.27),rose]),
+  broken:make(()=>{
+    const [x,y,z]=heartPt(.25), side=x+Math.sin(y*2.6)*.4<0?-1:1, a=side*-.16;
+    return [x*Math.cos(a)-y*Math.sin(a)+side*.75, x*Math.sin(a)+y*Math.cos(a), z, side<0?rose:gold];
+  }),
+  worlds:make(i=>{
+    if(i<N*.07){ const u=R(); return [-2.35+4.6*u, .9+Math.sin(u*Math.PI)*1.9+R()*.07, R()*.07, pale]; }
+    if(i<N*.62) return couplePt(i,1.75,1.85,0,-.75,0);
+    const s=i%2?1:-1, a=R()*TAU, y=R()*2-1, q=Math.sqrt(1-y*y)*1.35;
+    return [s*3.25+Math.cos(a)*q, y*1.35-2.1, Math.sin(a)*q, s<0?rose:sky];
+  }),
+  road:make(i=>{
+    if(i<N*.12){ const [x,y,z]=heartPt(.11); return [x,y+4.2,z-6,rose]; }
+    if(i<N*.6) return couplePt(i,1.75,.5,0,-3.4,4);
+    const u=R(), w=1.5*(1-u*.75);
+    return [Math.sin(u*9)*3*(1-u*.8)+(R()-.5)*w*2, -3.6+u*6.6, 3.4-u*10, gold.map(v=>v*.6)];
+  })
+};
+
+/* ---------- scene ---------- */
+const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+ren.setPixelRatio(Math.min(devicePixelRatio,2)); ren.setClearColor(0x16060f);
+const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.1,400);
+const dot=document.createElement('canvas'); dot.width=dot.height=64;
+{ const g=dot.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'#fff'); r.addColorStop(.3,'rgba(255,255,255,.75)'); r.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=r; g.fillRect(0,0,64,64); }
+const map=new THREE.CanvasTexture(dot);
+function cloud(pos,col,size,opacity){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const m=new THREE.PointsMaterial({size,map,vertexColors:true,transparent:true,opacity,depthWrite:false,blending:THREE.AdditiveBlending});
+  const o=new THREE.Points(g,m); o.frustumCulled=false; return o;
+}
+const sp=new Float32Array(4500), sc=new Float32Array(4500);
+for(let i=0;i<1500;i++){ sp.set([(R()-.5)*160,(R()-.5)*160,-20-R()*110],i*3); const k=.3+R()*.7; sc.set([k,k*.88,k*.85],i*3); }
+const stars=cloud(sp,sc,.6,.9); scene.add(stars);
+const pos=shapes.heart.p.slice(), col=shapes.heart.c.slice(), lag=Float32Array.from({length:N},()=>.6+R()*1.6);
+const main=cloud(pos,col,.13,.8); scene.add(main);
+
+/* fireworks */
+const FN=900, fp=new Float32Array(FN*3).fill(999), fc=new Float32Array(FN*3), fv=new Float32Array(FN*3), life=new Float32Array(FN);
+const fire=cloud(fp,fc,.3,1); scene.add(fire);
+let nextSlot=0, nextBurst=0;
+function burst(){
+  const x=(R()-.5)*11, y=2+R()*6, z=-4-R()*4, k=[rose,gold,pale,sky][Math.floor(R()*4)];
+  for(let j=0;j<150;j++){ const i=nextSlot++%FN, a=R()*TAU, b=R()*2-1, q=Math.sqrt(1-b*b), v=3+R()*1.5;
+    fp.set([x,y,z],i*3); fv.set([Math.cos(a)*q*v,b*v,Math.sin(a)*q*v],i*3); fc.set(k,i*3); life[i]=1; }
+}
+function size(){
+  const w=innerWidth,h=innerHeight; ren.setSize(w,h,false); cam.aspect=w/h;
+  const d=Math.max(18,11.8/(.9326*cam.aspect)); cam.position.set(0,-.9326*d*.17,d);
+  main.userData.size=.13*d/18; fire.material.size=.3*d/18; cam.updateProjectionMatrix();
+}
+addEventListener('resize',size); size();
+
+/* ---------- timeline ---------- */
+const cues=stanzas.flatMap((s,si)=>s.lines.map((l,li)=>({si,li,at:s.at[li]})));
+const voice=$('voice'); voice.src=VOICE;
+let playing=false, began=0, cue=-1, stanza=-1, target=shapes.heart, ended=false, silent=false;
+function showStanza(i){
+  stanza=i; target=shapes[stanzas[i].shape];
+  $('poem').replaceChildren(...stanzas[i].lines.map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+}
+function play(){
+  $('start').classList.add('gone'); $('again').hidden=true;
+  cue=stanza=-1; ended=false; playing=true; began=performance.now();
+  silent=false; voice.currentTime=0; voice.play().catch(()=>{ silent=true; began=performance.now(); }); // no sound: the poem still runs
+  music();
+}
+$('go').onclick=play; $('again').onclick=play;
+
+/* soft music box, made in the browser */
+let ac;
+function music(){
+  if(ac) return;
+  try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  const out=ac.createGain(); out.gain.value=.05; out.connect(ac.destination);
+  const chords=[[262,330,392,494],[220,262,330,392],[175,220,262,330],[196,247,294,392]];
+  let step=0, at=ac.currentTime+.2;
+  const note=(f,t,v,len)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.03); g.gain.exponentialRampToValueAtTime(.001,t+len); o.connect(g).connect(out); o.start(t); o.stop(t+len); };
+  setInterval(()=>{ if(ac.state!=='running') { at=Math.max(at,ac.currentTime+.1); return; }
+    if(at<ac.currentTime) at=ac.currentTime+.1;
+    while(at<ac.currentTime+1.5){ const c=chords[Math.floor(step/8)%4], k=[0,1,2,3,2,1,2,1][step%8];
+      note(c[k]*2,at,.5,2.2); if(step%8===0) note(c[0]/2,at,.8,4.5); step++; at+=.48; } },300);
+}
+document.addEventListener('visibilitychange',()=>{ if(ac) document.hidden?ac.suspend():ac.resume(); });
+
+let last=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000), T=now/1000; last=now;
+  if(playing){
+    const t=silent?(now-began)/1000:voice.currentTime, done=!silent&&voice.ended;
+    while(cue+1<cues.length && (done||cues[cue+1].at<=t+.15)){
+      const q=cues[++cue]; if(q.si!==stanza) showStanza(q.si);
+      const p=$('poem').children[q.li]; requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')));
+    }
+    // the broken heart mends as the apology ends
+    if(stanza===2 && cue>=0 && cues[cue].si===2 && cues[cue].li>=5) target=shapes.heart;
+    if(!ended && cue===cues.length-1 && (done||t>=74.5)){ ended=true; $('again').hidden=false; }
+    if(stanza===5 && T>nextBurst){ burst(); nextBurst=T+(calm?3:.7+R()*.6); }
+  }
+  for(let i=0;i<N;i++){ const e=1-Math.exp(-dt*lag[i]*1.6);
+    for(let a=i*3;a<i*3+3;a++){ pos[a]+=(target.p[a]-pos[a])*e; col[a]+=(target.c[a]-col[a])*e; } }
+  { const fine=target===shapes.worlds||target===shapes.road||target===shapes.y2027; // finer dots so the people stay sharp
+    main.material.size+=(main.userData.size*(fine?.68:1)-main.material.size)*Math.min(1,dt*2); }
+  main.geometry.attributes.position.needsUpdate=main.geometry.attributes.color.needsUpdate=true;
+  const beat=target===shapes.heart&&!calm?1+.05*Math.pow(Math.max(0,Math.sin(T*4.2)),6)+.03*Math.pow(Math.max(0,Math.sin(T*4.2-.9)),6):1;
+  main.scale.setScalar(beat); main.rotation.y=calm?0:Math.sin(T*.5)*.42; main.rotation.x=calm?0:Math.sin(T*.33)*.08;
+  if(!calm) stars.rotation.z=T*.006;
+  for(let i=0;i<FN;i++) if(life[i]>0){ life[i]-=dt*.55; fv[i*3+1]-=dt*1.6;
+    for(let k=0;k<3;k++){ fp[i*3+k]+=fv[i*3+k]*dt; fc[i*3+k]*=1-dt*.9; } if(life[i]<=0) fp[i*3+1]=999; }
+  fire.geometry.attributes.position.needsUpdate=fire.geometry.attributes.color.needsUpdate=true;
+  ren.render(scene,cam);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
