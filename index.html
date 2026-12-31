@@ -74,69 +74,27 @@ function textPts(txt){
   for(let y=0;y<h;y+=2) for(let x=0;x<w;x+=2) if(d[(y*w+x)*4+3]>128) out.push([(x-w/2)/w*10,-(y-h/2)/w*10]);
   return out;
 }
-/* ---------- the two of us: a girl and a boy made of light ---------- */
-const skin=[1,.72,.55], hair=[.62,.24,.2], dress=[1,.25,.45], shirt=[.4,.66,1], jeans=[.3,.36,.75];
-// parts: [weight, colour, 'ball', centre, radii] or [weight, colour, 'tube', from, to, radius from, radius to]
-const girlParts=side=>[
-  [10,skin,'ball',[0,1.68,.03],[.15,.18,.15]],
-  [16,hair,'ball',[0,1.74,-.05],[.2,.2,.17]],
-  [16,hair,'tube',[0,1.7,-.12],[0,1.08,-.16],.19,.13],
-  [12,dress,'tube',[0,1.46,0],[0,1.06,0],.19,.12],
-  [32,dress,'tube',[0,1.06,0],[0,.42,0],.12,.42],
-  [4,skin,'tube',[-.1,.42,0],[-.1,0,0],.055,.045],
-  [4,skin,'tube',[.1,.42,0],[.1,0,0],.055,.045],
-  [5,skin,'tube',[side*.19,1.42,0],[side*.5,.95,.04],.05,.04],
-  [5,skin,'tube',[side*-.19,1.42,0],[side*-.36,.92,.04],.05,.04]];
-const boyParts=side=>[
-  [11,skin,'ball',[0,1.88,.03],[.16,.19,.16]],
-  [10,hair,'ball',[0,1.98,-.04],[.19,.14,.19]],
-  [34,shirt,'tube',[0,1.62,0],[0,.95,0],.27,.19],
-  [14,jeans,'tube',[-.11,.98,0],[-.13,0,0],.11,.08],
-  [14,jeans,'tube',[.11,.98,0],[.13,0,0],.11,.08],
-  [8,shirt,'tube',[side*.27,1.56,0],[side*.5,.95,.04],.075,.05],
-  [8,shirt,'tube',[side*-.27,1.56,0],[side*-.38,.92,.04],.075,.05]];
-function figurePt(parts){
-  let k=R()*parts.reduce((a,p)=>a+p[0],0), p=parts[0];
-  for(p of parts){ k-=p[0]; if(k<=0) break; }
-  const a=R()*TAU;
-  if(p[2]==='ball'){ const y=R()*2-1,q=Math.sqrt(1-y*y),[c,d]=[p[3],p[4]]; return [c[0]+Math.cos(a)*q*d[0],c[1]+y*d[1],c[2]+Math.sin(a)*q*d[2],p[1]]; }
-  const u=R(), m=p[5]+(p[6]-p[5])*u, l=(i)=>p[3][i]+(p[4][i]-p[3][i])*u;
-  return [l(0)+Math.cos(a)*m,l(1),l(2)+Math.sin(a)*m*.75,p[1]];
-}
-// girl stands on the left, boy on the right; gap .5 means their hands meet
-const girl=girlParts(1), boy=boyParts(-1);
-function couplePt(i,scale,gap,ox,oy,oz){
-  const s=i%2?1:-1, [x,y,z,c]=figurePt(s<0?girl:boy);
-  return [(x+s*gap)*scale+ox,y*scale+oy,z*scale+oz,c];
-}
-function digits(txt,col,withHeart){
+function digits(txt,col){
   const pts=textPts(txt);
-  return make(i=>{
-    if(withHeart && i<N*.6) return couplePt(i,2.1,.5,0,-4.3,0);
-    if(withHeart && i<N*.66){ const [x,y,z]=heartPt(.035); return [x,y+.75,z,rose]; }
-    const [x,y]=pts[Math.floor(R()*pts.length)];
-    return [x+R()*.05, y+(withHeart?3.1:0)+R()*.05, (R()-.5)*1.3, col];
-  });
+  return make(()=>{ const [x,y]=pts[Math.floor(R()*pts.length)]; return [x+R()*.05,y+3.7+R()*.05,(R()-.5)*1.3-1,col]; });
 }
 const shapes={
-  y2026:digits('2026',pale,false),
-  y2027:digits('2027',gold,true),
-  heart:make(()=>[...heartPt(.27),rose]),
+  y2026:digits('2026',pale),
+  y2027:digits('2027',gold),
+  heart:make(()=>{ const [x,y,z]=heartPt(.31); return [x,y-.6,z-3,rose]; }),
   broken:make(()=>{
-    const [x,y,z]=heartPt(.25), side=x+Math.sin(y*2.6)*.4<0?-1:1, a=side*-.16;
-    return [x*Math.cos(a)-y*Math.sin(a)+side*.75, x*Math.sin(a)+y*Math.cos(a), z, side<0?rose:gold];
+    const [x,y,z]=heartPt(.15), side=x+Math.sin(y*3.6)*.25<0?-1:1, a=side*-.16;
+    return [x*Math.cos(a)-y*Math.sin(a)+side*.5, x*Math.sin(a)+y*Math.cos(a)+3, z-1, side<0?rose:gold];
   }),
   worlds:make(i=>{
-    if(i<N*.07){ const u=R(); return [-2.35+4.6*u, .9+Math.sin(u*Math.PI)*1.9+R()*.07, R()*.07, pale]; }
-    if(i<N*.62) return couplePt(i,1.75,1.85,0,-.75,0);
-    const s=i%2?1:-1, a=R()*TAU, y=R()*2-1, q=Math.sqrt(1-y*y)*1.35;
-    return [s*3.25+Math.cos(a)*q, y*1.35-2.1, Math.sin(a)*q, s<0?rose:sky];
+    if(i<N*.08){ const u=R(); return [-1.9+3.8*u, .1+Math.sin(u*Math.PI)*2.4+R()*.07, R()*.07, pale]; }
+    const s=i%2?1:-1, a=R()*TAU, y=R()*2-1, q=Math.sqrt(1-y*y)*1.7;
+    return [s*3.4+Math.cos(a)*q, y*1.7-4.4, Math.sin(a)*q, s<0?rose:sky];
   }),
   road:make(i=>{
-    if(i<N*.12){ const [x,y,z]=heartPt(.11); return [x,y+4.2,z-6,rose]; }
-    if(i<N*.6) return couplePt(i,1.75,.5,0,-3.4,4);
-    const u=R(), w=1.5*(1-u*.75);
-    return [Math.sin(u*9)*3*(1-u*.8)+(R()-.5)*w*2, -3.6+u*6.6, 3.4-u*10, gold.map(v=>v*.6)];
+    if(i<N*.2){ const [x,y,z]=heartPt(.12); return [x,y+4,z-7,rose]; }
+    const u=R(), w=2.2*(1-u*.8);
+    return [Math.sin(u*9)*2.6*(1-u*.7)*Math.min(1,u*5)+(R()-.5)*w*2, -5+u*7.6, 3.4-u*10, gold.map(v=>v*.75)];
   })
 };
 
@@ -161,12 +119,106 @@ const stars=cloud(sp,sc,.6,.9); scene.add(stars);
 const pos=shapes.heart.p.slice(), col=shapes.heart.c.slice(), lag=Float32Array.from({length:N},()=>.6+R()*1.6);
 const main=cloud(pos,col,.13,.8); scene.add(main);
 
+/* ---------- the two of us ---------- */
+scene.add(new THREE.HemisphereLight(0xfff0f0,0x7a3550,.75));
+const sun=new THREE.DirectionalLight(0xffe2c4,.62); sun.position.set(-4,7,10); scene.add(sun);
+const rim=new THREE.DirectionalLight(0xff6f9c,.55); rim.position.set(5,4,-8); scene.add(rim);
+const mat=(c,rough=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const SKIN=mat(0xf0b892), HAIR_G=mat(0x4a2119,.5), HAIR_B=mat(0x2b1a18,.5), DRESS=mat(0xf0466e), WHITE=mat(0xfff4ee),
+      SHIRT=mat(0x4f8fe8), JEANS=mat(0x33406f), DARK=mat(0x2a1216,.3), BLUSH=mat(0xf58d84), LOVE=mat(0xff3f68,.35);
+const mesh=(g,m,p,to)=>{ const o=new THREE.Mesh(g,m); o.position.set(...p); to.add(o); return o; };
+const ball=(rad,m,p,to,k=[1,1,1])=>{ const o=mesh(new THREE.SphereGeometry(rad,28,20),m,p,to); o.scale.set(...k); return o; };
+const joint=(p,to)=>{ const g=new THREE.Group(); g.position.set(...p); to.add(g); return g; };
+function limb(r1,r2,len,m,to){ // hangs down from its joint, round at both ends
+  mesh(new THREE.CylinderGeometry(r1,r2,len,18),m,[0,-len/2,0],to); ball(r1,m,[0,0,0],to); ball(r2,m,[0,-len,0],to);
+}
+function person(isGirl){
+  const g=new THREE.Group(), body=joint([0,0,0],g), P={g,body,legs:[],arms:[]}; scene.add(g);
+  for(const x of [.1,-.1]){ const l=joint([x,.66,0],body); limb(isGirl?.065:.1,isGirl?.055:.08,.56,isGirl?SKIN:JEANS,l);
+    ball(.09,isGirl?WHITE:DARK,[0,-.6,.04],l,[1,.65,1.5]); P.legs.push(l); }
+  if(isGirl){
+    const pr=[[.02,1.27],[.11,1.25],[.19,1.16],[.18,1.05],[.145,.93],[.22,.78],[.34,.58],[.42,.4],[.4,.39],[.02,.5]].map(p=>new THREE.Vector2(...p));
+    const d=mesh(new THREE.LatheGeometry(pr.reverse(),40),DRESS,[0,0,0],body); d.material.side=THREE.DoubleSide; d.scale.z=.85;
+    mesh(new THREE.CylinderGeometry(.153,.155,.05,30),WHITE,[0,.93,0],body).scale.z=.88;
+  } else {
+    mesh(new THREE.CylinderGeometry(.2,.185,.46,28),SHIRT,[0,.93,0],body).scale.z=.75;
+    ball(.2,SHIRT,[0,1.16,0],body,[1.05,.55,.78]); ball(.185,JEANS,[0,.7,0],body,[1,.5,.78]);
+  }
+  mesh(new THREE.CylinderGeometry(.06,.07,.14,16),SKIN,[0,1.29,0],body);
+  for(const x of [1,-1]){ const a=joint([x*.21,1.17,0],body); limb(.062,.055,.28,isGirl?SKIN:SHIRT,a); if(isGirl) ball(.085,DRESS,[0,0,0],a);
+    const e=joint([0,-.28,0],a); limb(.053,.045,.24,SKIN,e); ball(.062,SKIN,[0,-.27,0],e); P.arms.push([a,e]); }
+  const h=P.head=joint([0,1.34,0],body), HAIR=isGirl?HAIR_G:HAIR_B;
+  ball(.27,SKIN,[0,.25,0],h,[1,1.05,.96]);
+  const cap=mesh(new THREE.SphereGeometry(.295,36,24,0,TAU,0,1.62),HAIR,[0,.275,-.02],h); cap.rotation.x=-.52; HAIR.side=THREE.DoubleSide;
+  if(isGirl){
+    ball(.27,HAIR,[0,.02,-.13],h,[.98,1.45,.55]); ball(.1,HAIR,[.245,.12,-.02],h,[.6,2.1,.9]); ball(.1,HAIR,[-.245,.12,-.02],h,[.6,2.1,.9]);
+    for(let i=0;i<5;i++) ball(.04,WHITE,[.2+Math.cos(i*TAU/5)*.045,.44+Math.sin(i*TAU/5)*.045,.15],h); ball(.028,mat(0xffc04d),[.2,.44,.19],h);
+  } else for(const [x,y,z] of [[-.12,.5,.13],[0,.53,.14],[.12,.5,.12],[.05,.55,0]]) ball(.1,HAIR,[x,y,z],h,[1.1,.7,1]);
+  P.eyes=[-.095,.095].map(x=>ball(.036,DARK,[x,.255,.243],h,[1,1.25,.5]));
+  for(const x of [-.16,.16]) ball(.045,BLUSH,[x,.175,.2],h,[1,.6,.4]);
+  ball(.025,SKIN,[0,.205,.265],h);
+  const smile=mesh(new THREE.TorusGeometry(.05,.01,8,20,Math.PI),mat(0xa8323f),[0,.155,.248],h); smile.rotation.z=Math.PI; 
+  P.now=null; return P;
+}
+const her=person(true), him=person(false);
+// pose: x,y,z, turn, head nod, head tilt, arm on +x side (swing, spread, elbow), arm on -x side, eyes open, size
+const H=Math.PI/2, rest=[0,.12,-.15], restB=[0,-.12,-.15], S=3.2;
+const poses={
+  hold:  [[-1.5,-5,0,.25,0,-.1, 0,.5,0, ...restB,1,S],[1.5,-5,0,-.25,0,.1, ...rest, 0,-.5,0,1,S]],
+  meet0: [[-3.2,-5,0,.9,0,0, ...rest,...restB,1,S],[7.5,-5,0,-1.2,0,0, ...rest,...restB,1,S]],
+  meet1: [[-1.9,-5,0,.8,0,-.1, -.5,.1,-.7,-.5,-.1,-.7,1,S],[1.9,-5,0,-.8,0,.1, -.2,2.5,-.4,...restB,1,S]],
+  worlds:[[-3.4,-2.75,0,.45,-.1,-.1, 0,1.45,0,...restB,1,2.3],[3.4,-2.75,0,-.45,-.05,.1, ...rest,0,-1.45,0,1,2.3]],
+  sad:   [[-1.5,-5,0,-1,.42,0, -.5,-.25,-1.2,-.5,.25,-1.2,.25,S],[1.5,-5,0,1,.42,0, ...rest,...restB,.25,S]],
+  sorry: [[-1.15,-5,0,1.15,.05,0, -.95,0,-.1,-.95,0,-.1,1,S],[1.15,-5,0,-1.15,.12,0, -.95,0,-.1,-.95,0,-.1,1,S]],
+  hug:   [[-.62,-5,.42,H,.2,.16, -1.75,.05,-.6,-1.75,-.05,-.6,.12,S*1.12],[.62,-5,-.42,-H,.22,-.12, -1.2,-.15,-.85,-1.2,.15,-.85,.12,S*1.12]],
+  walk:  [[-1.35,-5,3.4,Math.PI-.12,0,.12, ...rest,0,-.5,0,1,2.8],[1.35,-5,3.4,Math.PI+.12,0,-.12, 0,.5,0,...restB,1,2.8]],
+  dance: [[-.98,-5,0,H,.12,0, -1.45,.1,-.2,-1.45,-.1,-.2,.12,S*1.1],[.98,-5,0,-H,.2,0, -1,.1,-.45,-1,-.1,-.45,.12,S*1.1]]
+};
+function poseName(){
+  if(!playing) return 'hold';
+  const li=cue<0?0:cues[cue].li;
+  return stanza<=0?(li<1?'meet0':'meet1'):stanza===1?'worlds':stanza===2?(li<3?'sad':'sorry'):stanza===3?(li<2?'sorry':'hug'):stanza===4?'walk':(li<1?'dance':'hug');
+}
+const couple=new THREE.Group(); scene.add(couple); couple.add(her.g,him.g);
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map,color:0xff6a8a,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));
+glow.scale.set(12,2,1); glow.position.set(0,-5,-1.5); scene.add(glow);
+let spin=0;
+function movePeople(dt,T){
+  const name=poseName(), e=1-Math.exp(-dt*(name==='meet1'?1.1:2.2));
+  [her,him].forEach((P,k)=>{
+    const to=poses[name][k]; if(!P.now||(name==='meet0'&&P.last!=='meet0')) P.now=to.slice(); P.last=name;
+    const px=P.now[0], pz=P.now[2]; for(let i=0;i<to.length;i++) P.now[i]+=(to[i]-P.now[i])*e;
+    const n=P.now, going=name==='walk'?1:Math.min(1,Math.hypot(n[0]-px,n[2]-pz)/(dt||1)*.9), step=Math.sin(T*6+k*.4)*.55*going*(calm?.3:1);
+    P.g.position.set(n[0],n[1]+Math.abs(Math.cos(T*6+k*.4))*.1*going,n[2]); P.g.rotation.y=n[3]; P.g.scale.setScalar(n[13]*(k?1:.93));
+    P.body.rotation.z=calm||going>.3?0:Math.sin(T*1.6+k)*.018;
+    P.head.rotation.set(n[4]+(calm?0:Math.sin(T*1.3+k*2)*.025),0,n[5]);
+    P.legs[0].rotation.x=step; P.legs[1].rotation.x=-step;
+    [6,9].forEach((o,j)=>{ const [a,b]=P.arms[j], held=Math.abs(n[o+1])>.4||n[o]<-.4; a.rotation.set(n[o]+(held?0:(j?step:-step)*.7),0,n[o+1]+(k&&!j&&name==='meet1'?Math.sin(T*7)*.25:0)); b.rotation.x=n[o+2]; });
+    const blink=(T+k*1.7)%4<.13?.1:1; P.eyes.forEach(o=>o.scale.y=1.25*Math.min(blink,n[12]));
+  });
+  const turning=playing&&stanza===5&&!calm; if(turning) spin+=dt*.45; else spin+=(Math.round(spin/TAU)*TAU-spin)*Math.min(1,dt*2);
+  couple.rotation.y=spin+(calm?0:Math.sin(T*.5)*.1);
+  glow.material.opacity+=((name==='worlds'||name==='walk'?0:.28)-glow.material.opacity)*e;
+}
+/* little hearts that float up when the two are close */
+const hs=new THREE.Shape(); hs.moveTo(0,-.5); hs.bezierCurveTo(-.9,.1,-.5,.75,0,.3); hs.bezierCurveTo(.5,.75,.9,.1,0,-.5);
+const hg=new THREE.ExtrudeGeometry(hs,{depth:.12,bevelEnabled:true,bevelSize:.06,bevelThickness:.08,bevelSegments:3,curveSegments:14});
+const hearts=Array.from({length:14},(_,i)=>{ const o=new THREE.Mesh(hg,LOVE); o.userData={p:i/14,x:(R()-.5)*7,z:(R()-.5)*3,s:.3+R()*.35}; scene.add(o); return o; });
+let love=0;
+function moveHearts(dt,T){
+  const n=poseName(), on=n==='hug'||n==='dance'||n==='worlds'||n==='hold'; love+=((on?1:0)-love)*Math.min(1,dt*1.5);
+  hearts.forEach((o,i)=>{ const u=o.userData; u.p=(u.p+dt*(calm?.03:.09))%1; const k=Math.sin(u.p*Math.PI)*love;
+    if(n==='worlds'){ const q=i%2?u.p:1-u.p; o.position.set(-1.9+3.8*q,.1+Math.sin(q*Math.PI)*2.4,.3); }
+    else o.position.set(u.x+Math.sin(T+i)*.4,-4+u.p*8,u.z);
+    o.rotation.y=T*1.2+i; o.scale.setScalar(Math.max(.001,u.s*k*(n==='worlds'?.6:1))); });
+}
+
 /* fireworks */
 const FN=900, fp=new Float32Array(FN*3).fill(999), fc=new Float32Array(FN*3), fv=new Float32Array(FN*3), life=new Float32Array(FN);
 const fire=cloud(fp,fc,.3,1); scene.add(fire);
 let nextSlot=0, nextBurst=0;
 function burst(){
-  const x=(R()-.5)*11, y=2+R()*6, z=-4-R()*4, k=[rose,gold,pale,sky][Math.floor(R()*4)];
+  const x=(R()-.5)*11, y=1+R()*6, z=-5-R()*4, k=[rose,gold,pale,sky][Math.floor(R()*4)];
   for(let j=0;j<150;j++){ const i=nextSlot++%FN, a=R()*TAU, b=R()*2-1, q=Math.sqrt(1-b*b), v=3+R()*1.5;
     fp.set([x,y,z],i*3); fv.set([Math.cos(a)*q*v,b*v,Math.sin(a)*q*v],i*3); fc.set(k,i*3); life[i]=1; }
 }
@@ -221,14 +273,14 @@ function frame(now){
       const p=$('poem').children[q.li]; requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')));
     }
     // the broken heart mends as the apology ends
-    if(stanza===2 && cue>=0 && cues[cue].si===2 && cues[cue].li>=5) target=shapes.heart;
+    if(stanza===2 && cue>=0 && cues[cue].si===2 && cues[cue].li>=3) target=shapes.heart;
     if(!ended && cue===cues.length-1 && (done||t>=74.5)){ ended=true; $('again').hidden=false; }
     if(stanza===5 && T>nextBurst){ burst(); nextBurst=T+(calm?3:.7+R()*.6); }
   }
   for(let i=0;i<N;i++){ const e=1-Math.exp(-dt*lag[i]*1.6);
     for(let a=i*3;a<i*3+3;a++){ pos[a]+=(target.p[a]-pos[a])*e; col[a]+=(target.c[a]-col[a])*e; } }
-  { const fine=target===shapes.worlds||target===shapes.road||target===shapes.y2027; // finer dots so the people stay sharp
-    main.material.size+=(main.userData.size*(fine?.68:1)-main.material.size)*Math.min(1,dt*2); }
+  main.material.size=main.userData.size;
+  movePeople(dt,T); moveHearts(dt,T);
   main.geometry.attributes.position.needsUpdate=main.geometry.attributes.color.needsUpdate=true;
   const beat=target===shapes.heart&&!calm?1+.05*Math.pow(Math.max(0,Math.sin(T*4.2)),6)+.03*Math.pow(Math.max(0,Math.sin(T*4.2-.9)),6):1;
   main.scale.setScalar(beat); main.rotation.y=calm?0:Math.sin(T*.5)*.42; main.rotation.x=calm?0:Math.sin(T*.33)*.08;
